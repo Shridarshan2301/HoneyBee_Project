@@ -22,7 +22,6 @@
 
 // RECORDING PARAMETERS
 #define RECORD_TIME         5       
-#define RECORD_DURATION_SEC 10       
 #define RECORD_INTERVAL_SEC 10      
 
 #define BYTE_RATE           (SAMPLE_RATE * NUM_CHANNELS * (BITS_PER_SAMPLE / 8))
@@ -32,5 +31,6 @@
 #define BIT_SHIFT_AMOUNT    6     
 
 #define I2S_BUFFER_SAMPLES  1024   
+
 
 #endif
