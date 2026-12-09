@@ -451,8 +451,6 @@ HoneyBee_Project/
 │   └── file.cpp / file.h
 ├── docs/
 │   └── HoneyBee_System_Flowchart.xlsx   # system / function flowchart
-├── Audio-ICS43434/            legacy: standalone 16-bit mic-to-SD test sketch
-├── debugger/                  legacy: earlier ESP32 prototype (HX711_ADC, Adafruit SHT4x)
 ├── LICENSE
 └── README.md
 ```
