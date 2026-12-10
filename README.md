@@ -1,4 +1,4 @@
-# 🐝 HiveSense — Multi-Sensor Honeybee Data Acquisition System
+# HiveSense — Multi-Sensor Honeybee Data Acquisition System
 
 **HiveSense** is a low-power, solar/battery-friendly ESP32-S3 field logger that continuously monitors a beehive using **acoustic, gravimetric and micro-climate sensing**. It records hive sound as 24-bit WAV audio, tracks hive weight with a load cell, logs internal temperature and humidity, and periodically emails the collected data to the beekeeper — all while spending most of its life in deep sleep and automatically shutting down at night.
 
@@ -30,7 +30,7 @@
 
 ---
 
-## ✨ Key Features
+##  Key Features
 
 | Category | Details |
 |---|---|
@@ -79,7 +79,7 @@ flowchart LR
 
 ---
 
-## 🔩 Hardware
+##  Hardware
 
 | Component | Part | Interface | Purpose |
 |---|---|---|---|
@@ -287,7 +287,7 @@ The `/Transmit` buffer is deleted **only if the data email is confirmed sent**, 
 
 ---
 
-## 🧩 Firmware Modules
+##  Firmware Modules
 
 | File | Responsibility |
 |---|---|
@@ -320,7 +320,6 @@ Edit [`HiveSense_Firmware/config.h`](HiveSense_Firmware/config.h) before flashin
 ```
 
 * `AUTHOR_PASSWORD` must be a **Gmail App Password** (Google Account → Security → 2-Step Verification → *App passwords*), not your normal password.
-* ⚠️ **Never commit real credentials.** Keep your filled-in `config.h` local.
 
 ### 2. Tunable parameters
 
@@ -345,11 +344,10 @@ Edit [`HiveSense_Firmware/config.h`](HiveSense_Firmware/config.h) before flashin
 
 ---
 
-## 🚀 Building & Flashing
+##  Building & Flashing
 
 ### Requirements
 
-* **Arduino IDE 2.x** or **arduino-cli**
 * **ESP32 Arduino core 3.x** (by Espressif) — the audio driver uses the new `driver/i2s_std.h` API introduced in core 3.0. Tested with **3.3.0**.
 
 ### Libraries (Library Manager)
@@ -419,7 +417,7 @@ Boot #42
 
 ---
 
-## 🩺 Troubleshooting
+##  Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
@@ -469,7 +467,7 @@ HoneyBee_Project/
 **Possible future work**
 
 * Move credentials to a git-ignored `secrets.h` or NVS provisioning portal.
-* Compute sunrise/sunset astronomically from latitude/longitude.
+* Compute sunrise/sunset astronomically from latitude/longitude. You 
 * On-device audio features (FFT band energy, queen-piping / swarm detection).
 * Upload to cloud storage / MQTT / InfluxDB instead of email.
 * Multiple SHT45 sensors (brood box, super, ambient) via an I²C multiplexer.
