@@ -1,12 +1,18 @@
 #include "rtc_config.h"
-#include "sd_card.h"   // SD_Sleep() used by foreverSleep()
+#include "sd_card.h"
+#include "net.h"
+#include "watchdog.h"
 
-static const char* ntpServer         = "time.google.com";   // fallback
+static const char* ntpServer1         = "time.google.com";
+static const char* ntpServer2         = "pool.ntp.org";
 static const long  gmtOffset_sec      = LOCATION_GMT_OFFSET_SEC;
 static const int   daylightOffset_sec = 0;
- 
+
+// Consecutive-fault counter for exponential back-off (survives deep sleep)
+RTC_DATA_ATTR static uint8_t s_faultCount = 0;
+
 RTC_DS3231 rtc;
- 
+
 bool initRTC() {
     if (!rtc.begin()) {
         Serial.println("[RTC] ERR: DS3231 not found on I2C bus!");
@@ -14,7 +20,7 @@ bool initRTC() {
     }
     return true;
 }
- 
+
 char* Time_(char* buffer) {
     DateTime now = rtc.now();
     sprintf(buffer, "%04d-%02d-%02d %02d:%02d:%02d",
@@ -22,7 +28,7 @@ char* Time_(char* buffer) {
             now.hour(), now.minute(), now.second());
     return buffer;
 }
- 
+
 bool rtc_needsSync() {
     DateTime now = rtc.now();
 
@@ -39,22 +45,23 @@ bool rtc_needsSync() {
 }
 
 bool clock_Synchronization() {
-    configTime(gmtOffset_sec, daylightOffset_sec, ntpServer);// ntpServer2
- 
+    configTime(gmtOffset_sec, daylightOffset_sec, ntpServer1, ntpServer2);
+
     Serial.print("[RTC] Waiting for NTP");
     struct tm timeinfo;
     bool got = false;
     for (int i = 0; i < 40; i++) {
         if (getLocalTime(&timeinfo, 500)) { got = true; break; }
         Serial.print(".");
+        wdt_feed();
     }
     Serial.println();
- 
+
     if (!got) {
         Serial.println("[RTC] ERR: NTP sync failed");
         return false;
     }
- 
+
     rtc.adjust(DateTime(
         timeinfo.tm_year + 1900,
         timeinfo.tm_mon  + 1,
@@ -62,13 +69,13 @@ bool clock_Synchronization() {
         timeinfo.tm_hour,
         timeinfo.tm_min,
         timeinfo.tm_sec));
- 
+
     char buf[25];
     Serial.print("[RTC] Synced. New time: ");
     Serial.println(Time_(buf));
     return true;
 }
- 
+
 bool rtc_syncIfNeeded() {
     if (!rtc_needsSync()) {
         Serial.println("[RTC] Time valid - no sync needed.");
@@ -76,45 +83,48 @@ bool rtc_syncIfNeeded() {
     }
 
     Serial.println("[RTC] Time invalid - syncing via NTP...");
-
-    WiFi.persistent(false);
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
-
-    Serial.print("[RTC] Connecting WiFi");
-    unsigned long t0 = millis();
-    while (WiFi.status() != WL_CONNECTED && millis() - t0 < 25000) {
-        delay(500);
-        Serial.print(".");
-    }
-    Serial.println();
-
     bool ok = false;
-    if (WiFi.status() == WL_CONNECTED) {
+    if (wifi_connect()) {
         ok = clock_Synchronization();
     } else {
         Serial.println("[RTC] WiFi failed - RTC remains unset. Will retry next boot.");
     }
-
-    WiFi.disconnect(true);
-    WiFi.mode(WIFI_OFF);
+    wifi_off();
     return ok;
 }
 
+static void powerDownPeripherals() {
+    SD_Sleep();
+    digitalWrite(MOSFET_PIN, LOW);
+    digitalWrite(SD_CS_PIN, LOW);
+}
+
 void goToSleep(uint32_t sleep_duration) {
+    wdt_end();
     esp_sleep_enable_timer_wakeup((uint64_t)sleep_duration * 1000000ULL);
-    Serial.print("The system will wake up after ");
-    Serial.print(sleep_duration);
-    Serial.println(" seconds");
+    Serial.printf("The system will wake up after %lu seconds\n", (unsigned long)sleep_duration);
     Serial.flush();
     esp_deep_sleep_start();
 }
 
-void foreverSleep() {
-    Serial.println("[BATT] Entering FOREVER deep sleep (no wake timer).");
-    Serial.flush();
-    SD_Sleep();
-    digitalWrite(MOSFET_PIN, LOW);
-    digitalWrite(SD_CS_PIN, LOW);
-    esp_deep_sleep_start();
+void retrySleep(const char* reason) {
+    uint32_t secs = RETRY_BASE_SEC;
+    for (uint8_t i = 0; i < s_faultCount && secs < RETRY_MAX_SEC; i++) secs *= 2;
+    if (secs > RETRY_MAX_SEC) secs = RETRY_MAX_SEC;
+    if (s_faultCount < 255) s_faultCount++;
+
+    Serial.printf("[FAULT] %s - retry #%u in %lu s\n",
+                  reason, s_faultCount, (unsigned long)secs);
+    powerDownPeripherals();
+    goToSleep(secs);
+}
+
+void faultsClear() {
+    s_faultCount = 0;
+}
+
+void lowBatterySleep() {
+    Serial.printf("[BATT] Low battery - re-checking in %d s\n", LOW_BATT_RECHECK_SEC);
+    powerDownPeripherals();
+    goToSleep(LOW_BATT_RECHECK_SEC);
 }

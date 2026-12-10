@@ -75,14 +75,16 @@ void init_i2s_mic() {
 // ── read_i2s_data ─────────────────────────────────────────────────────────────
 // Fills buffer with exactly num_samples 24-bit signed values (in int32_t).
 // ICS43434: audio is in bits [31:8] of the 32-bit I2S word → right-shift by 8.
-// Inner retry loop (FIX BUG 3) guarantees the full count is always returned.
+// Keeps reading until the full count is collected. Each read is bounded by
+// I2S_READ_TIMEOUT_MS so a dead/disconnected mic can never hang the device;
+// on timeout the samples collected so far are returned (possibly 0).
 int read_i2s_data(int32_t* buffer, size_t num_samples) {
     if (!rx_chan || !buffer || num_samples == 0) return 0;
     if (num_samples > I2S_BUFFER_SAMPLES) num_samples = I2S_BUFFER_SAMPLES;
 
     size_t collected = 0;
+    int    empty_reads = 0;
 
-    // FIX BUG 3: keep reading until the full requested count is in hand
     while (collected < num_samples) {
         size_t want       = num_samples - collected;
         size_t bytes_want = want * sizeof(int32_t);
@@ -92,14 +94,21 @@ int read_i2s_data(int32_t* buffer, size_t num_samples) {
                                          s_dma_buf,
                                          bytes_want,
                                          &bytes_got,
-                                         portMAX_DELAY);
+                                         pdMS_TO_TICKS(I2S_READ_TIMEOUT_MS));
+        if (err == ESP_ERR_TIMEOUT) {
+            Serial.println("[I2S] WARN: read timeout");
+            break;
+        }
         if (err != ESP_OK) {
             Serial.printf("[I2S] ERR: channel_read: %s\n", esp_err_to_name(err));
             break;
         }
 
         size_t got = bytes_got / sizeof(int32_t);
-        if (got == 0) continue;   // spurious empty read – retry
+        if (got == 0) {                         // spurious empty read – bounded retry
+            if (++empty_reads >= 3) break;
+            continue;
+        }
 
         // Right-shift each 32-bit DMA word by 8 → signed 24-bit in int32_t
         for (size_t i = 0; i < got; i++) {

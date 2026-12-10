@@ -1,0 +1,112 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [ main ]
+    tags:     [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # needed to publish releases on tags
+
+env:
+  SKETCH: HiveSense_Firmware
+  FQBN: esp32:esp32:esp32s3:PartitionScheme=min_spiffs   # 2 × 1.9 MB OTA slots
+  ESP32_CORE: esp32:esp32@3.3.0
+
+jobs:
+  unit-tests:
+    name: Host unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & run tests
+        working-directory: tests
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -I../HiveSense_Firmware test_host.cpp \
+              ../HiveSense_Firmware/suncalc.cpp ../HiveSense_Firmware/audio_features.cpp \
+              -o test_runner
+          ./test_runner
+
+  firmware:
+    name: Firmware (${{ matrix.variant }})
+    runs-on: ubuntu-latest
+    needs: unit-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: default
+            flags: ""
+          - variant: all-features
+            flags: "-DENABLE_CLOUD_UPLOAD=1 -DENABLE_OTA=1"
+          - variant: cloud-only
+            flags: "-DENABLE_EMAIL=0 -DENABLE_CLOUD_UPLOAD=1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino data
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-${{ env.ESP32_CORE }}-${{ hashFiles('.github/workflows/build.yml') }}
+
+      - name: Install core & libraries
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install "$ESP32_CORE"
+          arduino-cli lib install \
+            "HX711" \
+            "RTClib" \
+            "Sensirion I2C SHT4x" \
+            "ESP Mail Client" \
+            "SparkFun MAX1704x Fuel Gauge Arduino Library"
+
+      - name: Compile
+        run: |
+          arduino-cli compile --fqbn "$FQBN" \
+            --warnings default \
+            --build-property "compiler.cpp.extra_flags=${{ matrix.flags }}" \
+            --output-dir build "$SKETCH"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HiveSense-${{ matrix.variant }}
+          path: build/*.bin
+
+  release:
+    name: Publish release
+    runs-on: ubuntu-latest
+    needs: firmware
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches FW_VERSION
+        run: |
+          FW=$(grep -oP '#define FW_VERSION\s+"\K[^"]+' "$SKETCH/config.h")
+          TAG="${GITHUB_REF_NAME#v}"
+          echo "FW_VERSION=$FW  tag=$TAG"
+          test "$FW" = "$TAG" || { echo "::error::Tag $TAG does not match FW_VERSION $FW"; exit 1; }
+          echo "$FW" > version.txt
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: HiveSense-all-features
+          path: fw
+
+      - name: Prepare OTA assets
+        run: cp "fw/${SKETCH}.ino.bin" "${SKETCH}.bin"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.SKETCH }}.bin
+            version.txt
+          generate_release_notes: true
