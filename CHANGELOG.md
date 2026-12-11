@@ -2,6 +2,32 @@
 
 All notable changes to HiveSense are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] – 2026-12-11
+
+Complete port from the Arduino core to **native ESP-IDF v5.5**. The Arduino
+firmware (`HiveSense_Firmware/`) is removed; it remains in the git history.
+
+### Added
+- **menuconfig** "HiveSense" menu for every setting: schedule, pins, features, location, power thresholds.
+- **Own drivers** for SHT45 (CRC-checked), MAX17043, DS3231, HX711 and the I²S microphone; no third-party libraries.
+- **Google Drive + Sheets delivery** through an Apps Script receiver (`tools/drive_upload.gs`). Files are sent one per request and removed from the queue only after the script confirms them.
+- **Sensor rail held LOW through deep sleep** (GPIO hold), so the MOSFET gate cannot float and leak current.
+- **Clock fallback**: DS3231 oscillator-stop flag is checked; without a trusted RTC the ESP32 internal clock is used, then NTP. The DS3231 now keeps UTC and is repaired automatically.
+- **Optional sensors**: each sensor is detected at boot and skipped if absent.
+- **Status-email switch** (`CONFIG_HS_STATUS_EMAILS`) and a battery-recovered notice.
+- **OTA rollback**: new images are confirmed only after reaching a controlled sleep; otherwise the bootloader reverts.
+- **Battery log** `/Battery/data.csv`.
+- Unit tests extended to 53 checks (night window, back-off, battery latch, scheduling, versions, CRC).
+- Field-trial photo and results in the README.
+
+### Changed
+- Host tests are now C (`tests/test_host.c`); CI builds three ESP-IDF variants with `espressif/esp-idf-ci-action`.
+- Firmware version comes from `PROJECT_VER` in `firmware/CMakeLists.txt`.
+- Credentials: `firmware/secrets.defaults` (git-ignored) instead of `secrets.h`; still stored in NVS.
+
+### Removed
+- Arduino firmware and NDJSON cloud endpoint (replaced by the Drive receiver).
+
 ## [2.0.0] – 2026-12-11
 
 ### Added

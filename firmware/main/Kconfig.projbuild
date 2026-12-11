@@ -1,0 +1,186 @@
+menu "HiveSense"
+
+    config HS_DEVICE_ID
+        string "Device ID (unique per hive)"
+        default "hive-01"
+
+    menu "Credentials (set these in secrets.defaults)"
+        config HS_WIFI_SSID
+            string "Wi-Fi SSID"
+            default "YOUR_WIFI_SSID"
+        config HS_WIFI_PASS
+            string "Wi-Fi password"
+            default "YOUR_WIFI_PASSWORD"
+        config HS_DRIVE_URL
+            string "Google Apps Script web-app URL (ends in /exec)"
+            default ""
+        config HS_DRIVE_TOKEN
+            string "Upload token (must match TOKEN in drive_upload.gs)"
+            default ""
+        config HS_SMTP_USER
+            string "SMTP user / sender address"
+            default "your_sender@gmail.com"
+        config HS_SMTP_PASS
+            string "SMTP password (Gmail App Password)"
+            default "xxxx xxxx xxxx xxxx"
+        config HS_MAIL_TO
+            string "Recipient address"
+            default "your_recipient@gmail.com"
+    endmenu
+
+    menu "Features"
+        config HS_UPLOAD_DRIVE
+            bool "Upload data to Google Drive"
+            default y
+        config HS_EMAIL_DATA
+            bool "Email data files as attachments"
+            default n
+        config HS_STATUS_EMAILS
+            bool "Send status emails (night, good-morning, low battery)"
+            default y
+        config HS_SMTP_HOST
+            string "SMTP server (implicit TLS)"
+            default "smtp.gmail.com"
+        config HS_SMTP_PORT
+            int "SMTP port"
+            default 465
+        config HS_NIGHT_SLEEP
+            bool "Sleep from sunset to sunrise"
+            default y
+        config HS_AUDIO_FEATURES
+            bool "Compute acoustic features (FFT bands) for every clip"
+            default y
+        config HS_WATCHDOG
+            bool "Hardware task watchdog"
+            default y
+        config HS_WDT_TIMEOUT_S
+            int "Watchdog timeout (s)"
+            default 180
+            depends on HS_WATCHDOG
+        config HS_OTA
+            bool "Over-the-air firmware updates (HTTPS pull)"
+            default n
+        config HS_OTA_VERSION_URL
+            string "OTA version.txt URL"
+            default "https://github.com/Shridarshan2301/HoneyBee_Project/releases/latest/download/version.txt"
+            depends on HS_OTA
+        config HS_OTA_BIN_URL
+            string "OTA firmware .bin URL"
+            default "https://github.com/Shridarshan2301/HoneyBee_Project/releases/latest/download/hivesense.bin"
+            depends on HS_OTA
+    endmenu
+
+    menu "Schedule"
+        config HS_SLEEP_S
+            int "Deep sleep between daytime cycles (s)"
+            default 30
+        config HS_AUDIO_EVERY
+            int "Record audio every N boots"
+            default 1
+        config HS_LOAD_EVERY
+            int "Weigh every N boots"
+            default 2
+        config HS_CLIMATE_EVERY
+            int "Read temperature/humidity every N boots"
+            default 30
+        config HS_UPLOAD_EVERY
+            int "Upload / email / OTA check every N boots"
+            default 360
+        config HS_MAX_CLIPS_PER_CYCLE
+            int "Maximum WAV clips sent per upload cycle"
+            default 10
+    endmenu
+
+    menu "Audio"
+        config HS_AUDIO_SECONDS
+            int "Clip length (s)"
+            default 10
+        config HS_AUDIO_GAIN
+            int "Digital gain applied to the stored WAV"
+            default 5
+    endmenu
+
+    menu "Load cell"
+        config HS_LC_SCALE
+            string "Calibration factor (HX711 counts per gram)"
+            default "260.03"
+        config HS_LC_SAMPLES
+            int "Samples averaged per reading"
+            default 5
+    endmenu
+
+    menu "Power and fault recovery"
+        config HS_BATT_CUTOFF_MV
+            int "Low-battery cut-off (mV)"
+            default 3600
+        config HS_BATT_RESUME_MV
+            int "Resume above (mV, hysteresis)"
+            default 3700
+        config HS_LOWBATT_RECHECK_S
+            int "Re-check interval while battery is low (s)"
+            default 3600
+        config HS_RETRY_BASE_S
+            int "First retry delay after a clock/SD fault (s)"
+            default 120
+        config HS_RETRY_MAX_S
+            int "Maximum retry delay (s)"
+            default 3600
+    endmenu
+
+    menu "Location and time"
+        config HS_TZ
+            string "POSIX time zone"
+            default "IST-5:30"
+            help
+                POSIX TZ string, e.g. "IST-5:30", "GMT0BST,M3.5.0/1,M10.5.0".
+        config HS_NTP_SERVER
+            string "NTP server"
+            default "in.pool.ntp.org"
+        config HS_LATITUDE
+            string "Site latitude (degrees, north positive)"
+            default "12.9716"
+        config HS_LONGITUDE
+            string "Site longitude (degrees, east positive)"
+            default "77.5946"
+    endmenu
+
+    menu "Pins (defaults: DFRobot FireBeetle 2 ESP32-S3)"
+        config HS_PIN_RAIL
+            int "Peripheral power MOSFET (HIGH = on)"
+            default 21
+        config HS_PIN_I2C_SDA
+            int "I2C SDA"
+            default 1
+        config HS_PIN_I2C_SCL
+            int "I2C SCL"
+            default 2
+        config HS_PIN_SD_CS
+            int "SD CS"
+            default 13
+        config HS_PIN_SD_SCK
+            int "SD SCK"
+            default 17
+        config HS_PIN_SD_MISO
+            int "SD MISO"
+            default 16
+        config HS_PIN_SD_MOSI
+            int "SD MOSI"
+            default 15
+        config HS_PIN_HX_DOUT
+            int "HX711 DOUT"
+            default 3
+        config HS_PIN_HX_SCK
+            int "HX711 SCK"
+            default 38
+        config HS_PIN_I2S_BCLK
+            int "I2S BCLK (ICS43434 SCK)"
+            default 4
+        config HS_PIN_I2S_WS
+            int "I2S WS"
+            default 5
+        config HS_PIN_I2S_DIN
+            int "I2S data in (ICS43434 SD)"
+            default 6
+    endmenu
+
+endmenu

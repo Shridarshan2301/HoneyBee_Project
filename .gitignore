@@ -1,7 +1,11 @@
 # Local credentials – never commit
-HiveSense_Firmware/secrets.h
+firmware/secrets.defaults
 
-# Build output
+# ESP-IDF generated config (may contain credentials) and build output
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/build/
+firmware/managed_components/
 build/
 *.bin
 *.elf
@@ -9,6 +13,7 @@ build/
 
 # Host unit-test binaries
 tests/*.exe
+tests/*.obj
 tests/test_runner
 
 # OS / editor
