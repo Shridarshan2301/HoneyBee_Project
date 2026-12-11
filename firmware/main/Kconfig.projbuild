@@ -57,17 +57,6 @@ menu "HiveSense"
             int "Watchdog timeout (s)"
             default 180
             depends on HS_WATCHDOG
-        config HS_OTA
-            bool "Over-the-air firmware updates (HTTPS pull)"
-            default n
-        config HS_OTA_VERSION_URL
-            string "OTA version.txt URL"
-            default "https://github.com/Shridarshan2301/HoneyBee_Project/releases/latest/download/version.txt"
-            depends on HS_OTA
-        config HS_OTA_BIN_URL
-            string "OTA firmware .bin URL"
-            default "https://github.com/Shridarshan2301/HoneyBee_Project/releases/latest/download/hivesense.bin"
-            depends on HS_OTA
     endmenu
 
     menu "Schedule"
@@ -84,7 +73,7 @@ menu "HiveSense"
             int "Read temperature/humidity every N boots"
             default 30
         config HS_UPLOAD_EVERY
-            int "Upload / email / OTA check every N boots"
+            int "Upload / email every N boots"
             default 360
         config HS_MAX_CLIPS_PER_CYCLE
             int "Maximum WAV clips sent per upload cycle"

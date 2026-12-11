@@ -2,6 +2,18 @@
 
 All notable changes to HiveSense are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] – 2026-12-11
+
+### Removed
+- **Over-the-air (OTA) updates**, to keep radio time and battery use to the minimum: `ota.c`, the
+  `CONFIG_HS_OTA*` options, bootloader rollback and the `version.txt` release asset. Firmware is
+  updated over USB (`idf.py flash`).
+
+### Changed
+- Partition table: a single 3.9 MB `factory` application partition instead of two OTA slots.
+- Releases now publish `hivesense.bin`, `bootloader.bin` and `partition-table.bin` for USB flashing.
+- Host tests: 47 checks (the version-compare tests went with OTA).
+
 ## [3.0.0] – 2026-12-11
 
 Complete port from the Arduino core to **native ESP-IDF v5.5**. The Arduino

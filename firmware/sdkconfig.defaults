@@ -5,9 +5,6 @@ CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_COMPILER_OPTIMIZATION_SIZE=y
 
-# ── OTA: roll back automatically if a new image fails before it is confirmed
-CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
-
 # ── Main task (TLS + SMTP need a larger stack) ──────────────────────────────
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
 
@@ -27,7 +24,6 @@ CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 
 # ── HTTP: Apps Script / GitHub responses carry large headers ─────────────────
 CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
-CONFIG_ESP_HTTPS_OTA_ALLOW_HTTP=n
 
 # ── Logging ─────────────────────────────────────────────────────────────────
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y

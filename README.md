@@ -65,7 +65,7 @@ application; every sensor is optional, so the same node fits:
 - **Ecology**: acoustic surveys of birds, insects and frogs, with climate data.
 - **Structural monitoring**: load trends on a beam, tank or shelf.
 - **Education**: a compact reference for low-power ESP-IDF design (deep sleep,
-  power gating, SD logging, HTTPS upload, OTA, unit tests and CI).
+  power gating, SD logging, HTTPS upload, unit tests and CI).
 
 ---
 
@@ -81,7 +81,7 @@ application; every sensor is optional, so the same node fits:
 8. [Configuration](#configuration)
 9. [SD Card Layout and Data Formats](#sd-card-layout-and-data-formats)
 10. [On-Device Audio Features](#on-device-audio-features)
-11. [Over-the-Air Updates](#over-the-air-updates)
+11. [Updating the Firmware](#updating-the-firmware)
 12. [Testing and CI](#testing-and-ci)
 13. [Source Layout](#source-layout)
 14. [Troubleshooting](#troubleshooting)
@@ -102,9 +102,8 @@ application; every sensor is optional, so the same node fits:
 | **Reliability** | Task watchdog, exponential back-off on faults, event log, bounded timeouts on every I/O |
 | **Delivery** | Google Drive + Sheets via Apps Script (one file per request, deleted only after confirmation); optional email with attachments; status alerts |
 | **Analysis** | On-device FFT audio features for every clip |
-| **Updates** | HTTPS OTA from GitHub Releases with automatic rollback |
-| **Security** | No secrets in source; credentials kept in NVS flash so OTA images never contain or erase them |
-| **Engineering** | Native ESP-IDF, all settings in `menuconfig`, 53 host unit tests, GitHub Actions CI with 3 build variants and automatic releases |
+| **Security** | No secrets in source; credentials kept in NVS flash so public builds never contain or erase them |
+| **Engineering** | Native ESP-IDF, all settings in `menuconfig`, 47 host unit tests, GitHub Actions CI with 3 build variants and automatic releases |
 
 ---
 
@@ -178,7 +177,7 @@ Each wake-up is one complete, stateless run that ends in deep sleep:
    - **Audio**: record a WAV clip and compute its acoustic features.
    - **Load**: read the HX711 against the stored tare offset.
    - **Climate**: read the SHT45 (CRC-checked) and log the battery.
-   - **Upload**: join Wi-Fi, resync time over NTP, deliver the queue, check for OTA, radio off.
+   - **Upload**: join Wi-Fi, resync time over NTP, deliver the queue, radio off.
 7. **Sleep**: save the counter, unmount the card, cut the rail, hold it off, deep sleep.
 
 Default schedule (30 s sleep): audio every boot, load every 2 boots, climate
@@ -263,7 +262,7 @@ Everything is in **`idf.py menuconfig → HiveSense`**:
 |---|---|
 | Device | Device ID (`hive-01`) |
 | Credentials | Wi-Fi, Drive URL and token, SMTP user, password and recipient (set these in `secrets.defaults`) |
-| Features | Drive upload (on) · email data (off) · status emails (on) · night sleep (on) · audio features (on) · watchdog (on, 180 s) · OTA (off) · SMTP server (`smtp.gmail.com:465`) |
+| Features | Drive upload (on) · email data (off) · status emails (on) · night sleep (on) · audio features (on) · watchdog (on, 180 s) · SMTP server (`smtp.gmail.com:465`) |
 | Schedule | Sleep 30 s · audio / load / climate / upload every 1 / 2 / 30 / 360 boots · max 10 clips per upload |
 | Audio | Clip 10 s · digital gain ×5 (stored WAV only; features use the raw signal) |
 | Load cell | Calibration factor (`260.03` counts per gram) · samples per reading (5) |
@@ -273,7 +272,7 @@ Everything is in **`idf.py menuconfig → HiveSense`**:
 
 **Credentials** live in `firmware/secrets.defaults` (git-ignored). On the first
 USB flash they are copied into NVS flash. Firmware built without them (such
-as public OTA releases) keeps what is already in NVS, so **updates never
+as public release binaries) keeps what is already in NVS, so **re-flashing never
 contain or erase your passwords**.
 
 **Load-cell calibration**: with the scale tared, place a known mass *m* (g),
@@ -293,7 +292,7 @@ Delete `offset.txt` to force a new tare on the next boot.
 /Audio/YYYYMMDD_HHMMSS.wav            16 kHz, 24-bit, mono PCM
 /Audio/features.csv     timestamp,file,rms_dbfs,peak_hz,centroid_hz,
                         b100_200,b200_300,b300_400,b400_500,b500_600,b600_1000
-/System/events.log      timestamp,event   (boots, faults, tare, uploads, OTA, battery)
+/System/events.log      timestamp,event   (boots, faults, tare, uploads, battery)
 /System/bootcount.txt   boot counter mirror
 /Transmit/*.csv, events_tx.log, Audio/*.wav     delivery queue
 ```
@@ -320,27 +319,24 @@ preparation and queen loss; HiveSense collects the data for that analysis.
 
 ---
 
-## Over-the-Air Updates
+## Updating the Firmware
 
-Enable with `CONFIG_HS_OTA=y`. On upload cycles the node reads `version.txt`
-from the latest GitHub Release and, if it is newer than the running
-`PROJECT_VER`, downloads `hivesense.bin` over HTTPS (certificate-checked).
+HiveSense is updated over **USB** only; there is no over-the-air update
+code, so the radio is never on longer than an upload needs (best for battery
+life). Connect the board and run `idf.py flash`. Credentials already stored
+in NVS are kept, even when flashing a release binary built without them.
 
-- The new image boots in *pending-verify* state and is confirmed only when it
-  reaches a controlled deep sleep. If it crashes or the watchdog fires first,
-  the **bootloader rolls back** to the previous image.
-- A version that failed to install is not retried until a newer one appears.
-- Releases are built by CI: bump `PROJECT_VER` in `firmware/CMakeLists.txt`,
-  then push a tag `vX.Y.Z` with the same number.
+Releases are built by CI: bump `PROJECT_VER` in `firmware/CMakeLists.txt`,
+then push a tag `vX.Y.Z` with the same number.
 
 ---
 
 ## Testing and CI
 
-**Host unit tests** (`tests/test_host.c`, 53 checks, no hardware needed):
+**Host unit tests** (`tests/test_host.c`, 47 checks, no hardware needed):
 sunrise/sunset (Bengaluru, London, polar day and night, leap years), audio
 features (tones, colony hum, silence, short clips), night-sleep window,
-back-off, battery hysteresis, task scheduling, version comparison, base64
+back-off, battery hysteresis, task scheduling, base64
 sizing and the SHT45 CRC.
 
 ```bash
@@ -357,7 +353,7 @@ runs on every push:
 2. ESP-IDF v5.5.6 builds of three variants: *default*, *all-features* (the
    release image) and *minimal* (SD logging only).
 3. On a `v*` tag: checks the tag matches `PROJECT_VER` and publishes
-   `hivesense.bin` and `version.txt` as a GitHub Release for OTA.
+   `hivesense.bin`, `bootloader.bin` and `partition-table.bin` as a GitHub Release.
 
 ---
 
@@ -366,9 +362,9 @@ runs on every push:
 ```
 firmware/
   CMakeLists.txt            project, PROJECT_VER
-  sdkconfig.defaults        target, partitions, TLS bundle, rollback, watchdog
+  sdkconfig.defaults        target, partitions, TLS bundle, watchdog
   secrets.defaults.example  credentials template (copy to secrets.defaults)
-  partitions.csv            NVS + two 1.9 MB OTA slots
+  partitions.csv            NVS + one 3.9 MB application partition
   main/
     app_main.c              wake → measure → deliver → sleep cycle
     Kconfig.projbuild       the "HiveSense" menuconfig menu
@@ -389,7 +385,6 @@ firmware/
     drive.c                 Google Drive upload (streamed base64 JSON)
     mailer.c                SMTP client over TLS with attachments
     report.c                delivery policy, status alerts
-    ota.c                   HTTPS OTA with rollback
 tools/drive_upload.gs       Google Apps Script receiver (Drive + Sheets)
 tests/test_host.c           host unit tests
 docs/                       system flowchart, photos

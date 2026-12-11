@@ -37,8 +37,8 @@ jobs:
         include:
           - variant: default          # Drive upload + status emails
             extra: ""
-          - variant: all-features     # + data email + OTA (release image)
-            extra: "CONFIG_HS_EMAIL_DATA=y\nCONFIG_HS_OTA=y\n"
+          - variant: all-features     # + data email (release image)
+            extra: "CONFIG_HS_EMAIL_DATA=y\n"
           - variant: minimal          # SD logging only
             extra: "CONFIG_HS_UPLOAD_DRIVE=n\nCONFIG_HS_STATUS_EMAILS=n\nCONFIG_HS_AUDIO_FEATURES=n\n"
     steps:
@@ -66,7 +66,6 @@ jobs:
             firmware/build/hivesense.bin
             firmware/build/bootloader/bootloader.bin
             firmware/build/partition_table/partition-table.bin
-            firmware/build/ota_data_initial.bin
 
   release:
     name: Publish release
@@ -82,7 +81,6 @@ jobs:
           TAG="${GITHUB_REF_NAME#v}"
           echo "PROJECT_VER=$FW  tag=$TAG"
           test "$FW" = "$TAG" || { echo "::error::Tag $TAG does not match PROJECT_VER $FW"; exit 1; }
-          echo "$FW" > version.txt
 
       - uses: actions/download-artifact@v4
         with:
@@ -93,5 +91,6 @@ jobs:
         with:
           files: |
             fw/hivesense.bin
-            version.txt
+            fw/bootloader/bootloader.bin
+            fw/partition_table/partition-table.bin
           generate_release_notes: true

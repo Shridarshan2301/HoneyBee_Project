@@ -29,9 +29,6 @@ bool logic_battery_latch(bool latched, int mv, int cutoff_mv, int resume_mv);
 /* ── Periodic tasks: run when boot % every == 0 ──────────────────────────*/
 bool logic_due(uint32_t boot, uint32_t every);
 
-/* ── Semantic version compare: true if `remote` > `local` ("1.2.3", "v1.2") */
-bool logic_version_newer(const char *remote, const char *local);
-
 /* ── Base64 encoded length for n input bytes (no line breaks) */
 uint32_t logic_b64_len(uint32_t n);
 

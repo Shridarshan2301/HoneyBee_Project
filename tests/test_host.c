@@ -168,16 +168,6 @@ static void test_due(void)
     CHECK(!logic_due(5, 0), "interval 0 never runs");
 }
 
-static void test_version(void)
-{
-    CHECK( logic_version_newer("3.0.1", "3.0.0"), "patch");
-    CHECK( logic_version_newer("v3.1.0", "3.0.9"), "minor with v prefix");
-    CHECK( logic_version_newer("10.0.0", "9.9.9"), "numeric not lexical");
-    CHECK(!logic_version_newer("3.0.0", "3.0.0"), "equal");
-    CHECK(!logic_version_newer("2.9.9", "3.0.0"), "older");
-    CHECK( logic_version_newer("3.1", "3.0.5"), "short form");
-}
-
 static void test_b64_crc(void)
 {
     CHECK(logic_b64_len(0) == 0 && logic_b64_len(1) == 4 && logic_b64_len(3) == 4 &&
@@ -200,7 +190,6 @@ int main(void)
     test_backoff();
     test_battery_latch();
     test_due();
-    test_version();
     test_b64_crc();
 
     printf("\n%d passed, %d failed\n", g_pass, g_fail);

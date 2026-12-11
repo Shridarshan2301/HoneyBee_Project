@@ -1,6 +1,5 @@
 #include "power.h"
 #include "wdt.h"
-#include "ota.h"
 #include "hs_config.h"
 
 #include "driver/gpio.h"
@@ -37,7 +36,6 @@ void power_deep_sleep(uint32_t seconds)
 {
     if (seconds < 1) seconds = 1;
     ESP_LOGI(TAG, "Deep sleep for %lu s", (unsigned long)seconds);
-    ota_mark_valid();                         /* reached a controlled sleep */
     wdt_end();
     power_rail_off();
     esp_sleep_enable_timer_wakeup((uint64_t)seconds * 1000000ULL);

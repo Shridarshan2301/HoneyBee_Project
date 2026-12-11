@@ -34,9 +34,11 @@
 #include "creds.h"
 #include "net.h"
 #include "report.h"
-#include "ota.h"
+#include "esp_app_desc.h"
 
 static const char *TAG = "hivesense";
+
+static const char *fw_version(void) { return esp_app_get_description()->version; }
 
 /* ── State kept across deep sleep ───────────────────────────────────────── */
 RTC_DATA_ATTR static uint32_t s_boot;           /* cycle counter (modular clock)  */
@@ -72,7 +74,7 @@ static void retry_later(const char *reason)
 
 static void battery_detail(char *buf, size_t len, float v, float soc)
 {
-    snprintf(buf, len, "Battery: %.3f V, %.1f %%\r\nFirmware: %s", v, soc, ota_running_version());
+    snprintf(buf, len, "Battery: %.3f V, %.1f %%\r\nFirmware: %s", v, soc, fw_version());
 }
 
 /* ── Step: battery (before anything power-hungry) ───────────────────────── */
@@ -211,7 +213,6 @@ static void task_upload(void)
     if (!net_connect()) { storage_log_event("Wi-Fi unavailable: data kept in queue"); return; }
     clock_sync_ntp();
     report_upload_cycle();
-    ota_check_and_update();                 /* reboots if an update is installed */
     net_off();
 }
 
@@ -227,7 +228,7 @@ void app_main(void)
         nvs_flash_init();
     }
     wdt_begin();
-    ESP_LOGI(TAG, "HiveSense %s (%s), boot %lu, reset: %s", ota_running_version(),
+    ESP_LOGI(TAG, "HiveSense %s (%s), boot %lu, reset: %s", fw_version(),
              CONFIG_HS_DEVICE_ID, (unsigned long)s_boot, wdt_reset_reason_str());
     creds_load();
 
@@ -250,7 +251,7 @@ void app_main(void)
         s_boot_valid = true;
     }
     if (cold || wdt_reset_was_abnormal()) {
-        storage_log_event("boot: fw %s, reset %s, time %s, rtc %s", ota_running_version(),
+        storage_log_event("boot: fw %s, reset %s, time %s, rtc %s", fw_version(),
                           wdt_reset_reason_str(), clock_source_str(clk),
                           clock_rtc_present() ? "yes" : "missing");
     }

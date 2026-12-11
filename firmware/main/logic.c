@@ -1,6 +1,4 @@
 #include "logic.h"
-#include <stdlib.h>
-#include <ctype.h>
 
 #define DAY_S  86400
 
@@ -37,33 +35,6 @@ bool logic_battery_latch(bool latched, int mv, int cutoff_mv, int resume_mv)
 bool logic_due(uint32_t boot, uint32_t every)
 {
     return every > 0 && (boot % every) == 0;
-}
-
-static const char *parse_part(const char *s, long *out)
-{
-    *out = 0;
-    while (*s && !isdigit((unsigned char)*s) && *s != '.') s++;
-    if (isdigit((unsigned char)*s)) {
-        char *end;
-        *out = strtol(s, &end, 10);
-        s = end;
-    }
-    if (*s == '.') s++;
-    return s;
-}
-
-bool logic_version_newer(const char *remote, const char *local)
-{
-    if (!remote || !local) return false;
-    if (*remote == 'v' || *remote == 'V') remote++;
-    if (*local == 'v' || *local == 'V') local++;
-    for (int i = 0; i < 3; i++) {
-        long r, l;
-        remote = parse_part(remote, &r);
-        local  = parse_part(local, &l);
-        if (r != l) return r > l;
-    }
-    return false;
 }
 
 uint32_t logic_b64_len(uint32_t n)

@@ -3,8 +3,8 @@
  *
  * A value set at build time (secrets.defaults → sdkconfig) is copied into NVS
  * the first time it is seen. A firmware image built without secrets (e.g. a
- * public OTA release) only contains placeholders, so the values already in
- * NVS are kept: OTA updates never wipe or expose the Wi-Fi password.
+ * public release binary) only contains placeholders, so the values already
+ * in NVS are kept: re-flashing such an image never wipes the Wi-Fi password.
  */
 #pragma once
 
